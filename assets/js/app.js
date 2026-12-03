@@ -371,4 +371,56 @@
 
         refresh();
     });
+
+    // 11. Select All & Bulk Delete Orders (Nota Service)
+    var selectAllMain = document.getElementById('selectAllOrders');
+    var selectAllHead = document.getElementById('selectAllOrdersHead');
+    var rowChecks = document.querySelectorAll('.order-row-check');
+    var bulkCountEl = document.getElementById('bulkSelectedCount');
+    var bulkDeleteBtn = document.getElementById('bulkDeleteBtn');
+
+    function syncBulkState() {
+        if (!rowChecks.length) return;
+        var checkedCount = 0;
+        rowChecks.forEach(function (cb) {
+            if (cb.checked) checkedCount++;
+        });
+        var allChecked = checkedCount > 0 && checkedCount === rowChecks.length;
+
+        if (selectAllMain) selectAllMain.checked = allChecked;
+        if (selectAllHead) selectAllHead.checked = allChecked;
+        if (bulkCountEl) bulkCountEl.textContent = String(checkedCount);
+
+        if (bulkDeleteBtn) {
+            bulkDeleteBtn.disabled = checkedCount === 0;
+            bulkDeleteBtn.setAttribute(
+                'data-confirm',
+                'Hapus ' + checkedCount + ' nota service yang dipilih secara permanen? Semua riwayat timeline dan catatan terkait juga akan terhapus.'
+            );
+        }
+    }
+
+    function toggleAllOrders(checked) {
+        rowChecks.forEach(function (cb) {
+            cb.checked = checked;
+        });
+        syncBulkState();
+    }
+
+    if (selectAllMain) {
+        selectAllMain.addEventListener('change', function () {
+            toggleAllOrders(selectAllMain.checked);
+        });
+    }
+    if (selectAllHead) {
+        selectAllHead.addEventListener('change', function () {
+            toggleAllOrders(selectAllHead.checked);
+        });
+    }
+    rowChecks.forEach(function (cb) {
+        cb.addEventListener('change', syncBulkState);
+    });
+    if (rowChecks.length) {
+        syncBulkState();
+    }
 })();

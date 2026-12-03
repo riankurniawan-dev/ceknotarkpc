@@ -955,4 +955,50 @@ textarea.form-control {
     color: var(--yellow);
 }
 
+/* ---------- Bulk Action Toolbar & Checkboxes ---------- */
+.bulk-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    background-color: var(--black-soft);
+    border: 1px solid var(--gray);
+    border-radius: var(--radius);
+}
+
+.bulk-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.bulk-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--white);
+    cursor: pointer;
+}
+
+.bulk-check input[type="checkbox"],
+.order-check-input {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--yellow);
+    cursor: pointer;
+    vertical-align: middle;
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+
 

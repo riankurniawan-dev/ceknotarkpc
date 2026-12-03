@@ -163,6 +163,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash_set('success', 'Catatan dihapus.');
             }
             redirect('admin/order-detail.php?id=' . $id);
+        } elseif ($action === 'delete_order') {
+            $delOrder = $pdo->prepare('DELETE FROM service_orders WHERE id = :id');
+            $delOrder->execute(['id' => $id]);
+            flash_set('success', "Nota service {$existingOrder['invoice_number']} berhasil dihapus.");
+            redirect('admin/orders.php');
         }
     } catch (Throwable $e) {
         if ($pdo->inTransaction()) {
@@ -207,6 +212,17 @@ require_once __DIR__ . '/../includes/admin-header.php';
 
 <div style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
     <a href="<?= e(url('admin/orders.php')) ?>" class="btn btn-outline btn-sm">← Kembali ke Semua Nota Service</a>
+    <form method="post" action="<?= e(url('admin/order-detail.php?id=' . $id)) ?>" style="display:inline;">
+        <?= csrf_field() ?>
+        <input type="hidden" name="order_id" value="<?= $id ?>">
+        <input type="hidden" name="action" value="delete_order">
+        <button type="submit"
+                class="btn btn-danger-outline btn-sm"
+                data-confirm="Hapus nota <?= e($order['invoice_number']) ?> secara permanen? Semua timeline dan catatan teknisi juga akan terhapus."
+                data-confirm-title="Hapus Nota Service"
+                data-confirm-btn="Ya, Hapus Nota"
+                data-confirm-variant="danger">Hapus Nota</button>
+    </form>
 </div>
 
 <!-- Top Summary Header -->

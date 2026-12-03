@@ -226,3 +226,41 @@ Setelah tunnel aktif, buka browser dan cek semua endpoint berikut:
   Pastikan `originRequest.httpHostHeader` di config tunnel sama persis dengan `ServerName` pada VirtualHost `rk-phonecare.conf`, dan pastikan `rk-phonecare.conf` sudah diaktifkan (`a2ensite`).
 - **Halaman Admin atau Kasir terus kembali ke Login setelah submit:**
   Pastikan folder `session.save_path` PHP dapat ditulis oleh `www-data` dan jam sistem server sinkron.
+
+---
+
+## 9. Cara Update Aplikasi di Server yang Sudah Berjalan (Tanpa Hapus Data)
+
+Jika server Anda **sudah ter-deploy sebelumnya** dan sudah memiliki data pelanggan/nota:
+
+1. **Backup database terlebih dahulu (wajib):**
+
+   ```bash
+   mysqldump -u root -p rk_phonecare > ~/backup_rk_phonecare_$(date +%F).sql
+   ```
+
+2. **Upload file aplikasi terbaru ke server** (menimpa file PHP/CSS/JS/.htaccess, namun **jangan jalankan `schema.sql`** karena `schema.sql` berisi `DROP TABLE`!):
+   - Jika memakai `rsync` dari laptop/PC ke server Linux (dan jika Anda mengedit `config/database.php` secara manual di server, kecualikan `config/database.php`):
+
+     ```bash
+     rsync -avz --exclude 'config/database.php' ./ceknota/ user@ip-server:/var/www/ceknota/
+     ```
+
+   - Jika kredensial database sudah dipasang via `SetEnv RK_DB_*` di VirtualHost Apache2, semua file boleh langsung ditimpa termasuk `config/database.php`.
+
+3. **Jalankan migrasi database aman (`database/migrate_update.sql`):**
+   Script ini hanya menambahkan kolom/role yang belum ada (`payment_method`, `paid_amount`, role `kasir`, dan akun default `kasir`) tanpa menghapus nota yang sudah ada:
+
+   ```bash
+   sudo mysql < /var/www/ceknota/database/migrate_update.sql
+   ```
+
+4. **Pastikan permission tetap rapi:**
+
+   ```bash
+   sudo chown -R www-data:www-data /var/www/ceknota
+   sudo systemctl reload apache2
+   ```
+
+5. **Hard-refresh browser (`Ctrl + Shift + R`)** saat membuka Admin/Kasir agar browser memuat versi terbaru `assets/css/admin.css`, `assets/css/style.css`, `assets/js/app.js`, dan `assets/js/device-catalog.js` (tidak pakai cache lama).
+

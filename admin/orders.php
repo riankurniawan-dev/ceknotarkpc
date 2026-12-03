@@ -2,6 +2,7 @@
 /**
  * Admin Service Orders List (Nota Service)
  * Search by: Nomor Nota, Nama Pelanggan, No. WhatsApp, IMEI, Merk HP, Model HP
+ * Supports single delete & select-all bulk delete with CSRF + RKSwal confirmation.
  */
 
 declare(strict_types=1);
@@ -9,7 +10,79 @@ declare(strict_types=1);
 $adminPageTitle = 'Nota Service';
 $adminActiveMenu = 'orders';
 
-require_once __DIR__ . '/../includes/admin-header.php';
+require_once __DIR__ . '/../includes/auth.php';
+$currentAdmin = require_admin();
+
+$pdo = db();
+
+// Handle Single & Bulk Delete POST before rendering HTML
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf();
+    $action = (string)($_POST['action'] ?? '');
+    $returnQuery = trim((string)($_POST['return_query'] ?? ''));
+    $redirectTarget = 'admin/orders.php' . ($returnQuery !== '' ? '?' . ltrim($returnQuery, '?') : '');
+
+    if ($action === 'delete_single') {
+        $delId = validate_id($_POST['order_id'] ?? null);
+        if ($delId === null) {
+            flash_set('error', 'ID nota tidak valid.');
+            redirect($redirectTarget);
+        }
+
+        try {
+            $invStmt = $pdo->prepare('SELECT invoice_number FROM service_orders WHERE id = :id LIMIT 1');
+            $invStmt->execute(['id' => $delId]);
+            $inv = $invStmt->fetchColumn();
+
+            if (!$inv) {
+                flash_set('error', 'Nota service tidak ditemukan.');
+            } else {
+                $delStmt = $pdo->prepare('DELETE FROM service_orders WHERE id = :id');
+                $delStmt->execute(['id' => $delId]);
+                flash_set('success', "Nota service {$inv} berhasil dihapus.");
+            }
+        } catch (Throwable $e) {
+            error_log('[RK PhoneCare Order Single Delete Error] ' . $e->getMessage());
+            flash_set('error', 'Gagal menghapus nota service.');
+        }
+        redirect($redirectTarget);
+    } elseif ($action === 'delete_bulk') {
+        $rawIds = $_POST['selected_ids'] ?? [];
+        $validIds = [];
+        if (is_array($rawIds)) {
+            foreach ($rawIds as $rid) {
+                $vid = validate_id($rid);
+                if ($vid !== null) {
+                    $validIds[$vid] = $vid;
+                }
+            }
+        }
+
+        $ids = array_values($validIds);
+        if (empty($ids)) {
+            flash_set('error', 'Pilih minimal satu nota service untuk dihapus.');
+            redirect($redirectTarget);
+        }
+
+        try {
+            $pdo->beginTransaction();
+            $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $delStmt = $pdo->prepare("DELETE FROM service_orders WHERE id IN ({$placeholders})");
+            $delStmt->execute($ids);
+            $deletedCount = $delStmt->rowCount();
+            $pdo->commit();
+
+            flash_set('success', "{$deletedCount} nota service berhasil dihapus.");
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('[RK PhoneCare Order Bulk Delete Error] ' . $e->getMessage());
+            flash_set('error', 'Gagal menghapus nota service terpilih.');
+        }
+        redirect($redirectTarget);
+    }
+}
 
 $q = trim((string)($_GET['q'] ?? ''));
 $filterStatus = trim((string)($_GET['status'] ?? ''));
@@ -25,7 +98,6 @@ $totalRows = 0;
 $technicians = [];
 
 try {
-    $pdo = db();
     $technicians = $pdo->query('SELECT id, name FROM technicians ORDER BY name ASC')->fetchAll();
 
     $where = [];
@@ -100,6 +172,16 @@ function orders_page_url(int $targetPage, string $q, string $status, string $pay
 
     return url('admin/orders.php' . ($query ? '?' . http_build_query($query) : ''));
 }
+
+$currentFilterQs = http_build_query(array_filter([
+    'q'       => $q !== '' ? $q : null,
+    'status'  => $filterStatus !== '' ? $filterStatus : null,
+    'payment' => $filterPayment !== '' ? $filterPayment : null,
+    'tech'    => $filterTech !== null ? (string)$filterTech : null,
+    'page'    => $page > 1 ? (string)$page : null,
+], static fn($v) => $v !== null));
+
+require_once __DIR__ . '/../includes/admin-header.php';
 ?>
 
 <form method="get" action="<?= e(url('admin/orders.php')) ?>" class="filter-bar">
@@ -162,10 +244,41 @@ function orders_page_url(int $targetPage, string $q, string $status, string $pay
     <?php if (empty($orders)): ?>
         <div class="empty-inline">Tidak ada nota service yang sesuai dengan pencarian/filter.</div>
     <?php else: ?>
+        <!-- Bulk Delete Toolbar & Standalone Form (row checkboxes bind via HTML5 form="bulkDeleteForm") -->
+        <form id="bulkDeleteForm" method="post" action="<?= e(url('admin/orders.php')) ?>" class="bulk-bar">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="delete_bulk">
+            <input type="hidden" name="return_query" value="<?= e($currentFilterQs) ?>">
+
+            <div class="bulk-bar-left">
+                <label class="bulk-check">
+                    <input type="checkbox" id="selectAllOrders">
+                    <span>Pilih Semua (Halaman Ini)</span>
+                </label>
+                <span class="badge badge-gray mono">
+                    <span id="bulkSelectedCount">0</span>&nbsp;dipilih
+                </span>
+            </div>
+
+            <button type="submit"
+                    id="bulkDeleteBtn"
+                    class="btn btn-danger-outline btn-xs"
+                    disabled
+                    data-confirm="Hapus nota service yang dipilih secara permanen?"
+                    data-confirm-title="Hapus Nota Terpilih"
+                    data-confirm-btn="Ya, Hapus Terpilih"
+                    data-confirm-variant="danger">
+                Hapus Terpilih
+            </button>
+        </form>
+
         <div class="table-wrap">
             <table class="data-table responsive-table">
                 <thead>
                     <tr>
+                        <th style="width:38px;text-align:center;">
+                            <input type="checkbox" id="selectAllOrdersHead" class="order-check-input" aria-label="Pilih semua nota">
+                        </th>
                         <th>Nomor Nota</th>
                         <th>Pelanggan</th>
                         <th>Perangkat</th>
@@ -180,13 +293,22 @@ function orders_page_url(int $targetPage, string $q, string $status, string $pay
                 <tbody>
                     <?php foreach ($orders as $ord): ?>
                         <?php
+                        $ordId = (int)$ord['id'];
                         $costVal = ($ord['final_cost'] !== null && (float)$ord['final_cost'] > 0)
                             ? (float)$ord['final_cost']
                             : (float)($ord['estimated_cost'] ?? 0);
                         ?>
                         <tr>
+                            <td data-label="Pilih" style="text-align:center;">
+                                <input type="checkbox"
+                                       form="bulkDeleteForm"
+                                       name="selected_ids[]"
+                                       value="<?= $ordId ?>"
+                                       class="order-check-input order-row-check"
+                                       aria-label="Pilih nota <?= e($ord['invoice_number']) ?>">
+                            </td>
                             <td data-label="Nomor Nota">
-                                <a href="<?= e(url('admin/order-detail.php?id=' . (int)$ord['id'])) ?>" class="mono text-yellow" style="font-weight:800;">
+                                <a href="<?= e(url('admin/order-detail.php?id=' . $ordId)) ?>" class="mono text-yellow" style="font-weight:800;">
                                     <?= e($ord['invoice_number']) ?>
                                 </a>
                                 <div class="text-muted" style="font-size:0.75rem;">
@@ -230,9 +352,21 @@ function orders_page_url(int $targetPage, string $q, string $status, string $pay
                             </td>
                             <td data-label="Aksi">
                                 <div class="table-actions">
-                                    <a href="<?= e(url('admin/order-detail.php?id=' . (int)$ord['id'])) ?>" class="btn btn-outline btn-xs">Detail</a>
-                                    <a href="<?= e(url('admin/order-edit.php?id=' . (int)$ord['id'])) ?>" class="btn btn-outline btn-xs">Edit</a>
-                                    <a href="<?= e(url('admin/order-print.php?id=' . (int)$ord['id'])) ?>" class="btn btn-outline btn-xs" target="_blank">Cetak</a>
+                                    <a href="<?= e(url('admin/order-detail.php?id=' . $ordId)) ?>" class="btn btn-outline btn-xs">Detail</a>
+                                    <a href="<?= e(url('admin/order-edit.php?id=' . $ordId)) ?>" class="btn btn-outline btn-xs">Edit</a>
+                                    <a href="<?= e(url('admin/order-print.php?id=' . $ordId)) ?>" class="btn btn-outline btn-xs" target="_blank">Cetak</a>
+                                    <form method="post" action="<?= e(url('admin/orders.php')) ?>" style="display:inline;">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="delete_single">
+                                        <input type="hidden" name="order_id" value="<?= $ordId ?>">
+                                        <input type="hidden" name="return_query" value="<?= e($currentFilterQs) ?>">
+                                        <button type="submit"
+                                                class="btn btn-danger-outline btn-xs"
+                                                data-confirm="Hapus nota <?= e($ord['invoice_number']) ?> (<?= e($ord['customer_name']) ?>) secara permanen?"
+                                                data-confirm-title="Hapus Nota Service"
+                                                data-confirm-btn="Ya, Hapus"
+                                                data-confirm-variant="danger">Hapus</button>
+                                    </form>
                                 </div>
                             </td>
                         </tr>
