@@ -1,0 +1,20 @@
+# RK PhoneCare Service Status - Apache Routing & Security
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Clean URL: /status -> status.php
+    RewriteRule ^status/?$ status.php [L,QSA]
+    RewriteRule ^status/([A-Za-z0-9\-]+)/?$ status.php?nota=$1 [L,QSA]
+
+    # Clean URL: /admin -> admin/index.php
+    RewriteRule ^admin/?$ admin/index.php [L,QSA]
+
+    # Clean URL: /kasir -> kasir/index.php
+    RewriteRule ^kasir/?$ kasir/index.php [L,QSA]
+</IfModule>
+
+<FilesMatch "\.(sql|log|ini|md)$">
+    Require all denied
+</FilesMatch>
