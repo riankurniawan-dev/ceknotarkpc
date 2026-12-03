@@ -37,11 +37,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$inv) {
                 flash_set('error', 'Nota service tidak ditemukan.');
             } else {
+                $pdo->beginTransaction();
+                $pdo->prepare('DELETE FROM service_notes WHERE service_order_id = :id')->execute(['id' => $delId]);
+                $pdo->prepare('DELETE FROM service_timeline WHERE service_order_id = :id')->execute(['id' => $delId]);
                 $delStmt = $pdo->prepare('DELETE FROM service_orders WHERE id = :id');
                 $delStmt->execute(['id' => $delId]);
+                $pdo->commit();
                 flash_set('success', "Nota service {$inv} berhasil dihapus.");
             }
         } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             error_log('[RK PhoneCare Order Single Delete Error] ' . $e->getMessage());
             flash_set('error', 'Gagal menghapus nota service.');
         }
@@ -67,6 +74,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo->beginTransaction();
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
+            $pdo->prepare("DELETE FROM service_notes WHERE service_order_id IN ({$placeholders})")->execute($ids);
+            $pdo->prepare("DELETE FROM service_timeline WHERE service_order_id IN ({$placeholders})")->execute($ids);
             $delStmt = $pdo->prepare("DELETE FROM service_orders WHERE id IN ({$placeholders})");
             $delStmt->execute($ids);
             $deletedCount = $delStmt->rowCount();

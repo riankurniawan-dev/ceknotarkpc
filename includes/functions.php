@@ -66,6 +66,17 @@ function url(string $path = ''): string
 }
 
 /**
+ * Build cache-busted asset URL using filemtime (prevents Cloudflare/browser stale JS/CSS).
+ */
+function asset_url(string $path): string
+{
+    $clean = ltrim($path, '/');
+    $fullPath = __DIR__ . '/../' . $clean;
+    $ver = is_file($fullPath) ? (string)filemtime($fullPath) : '1';
+    return url($clean) . '?v=' . $ver;
+}
+
+/**
  * Safe redirect helper.
  */
 function redirect(string $path): never

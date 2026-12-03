@@ -42,8 +42,8 @@ $settings = get_settings();
     <title>Login Kasir | <?= e($settings['shop_name']) ?></title>
     <meta name="robots" content="noindex,nofollow">
     <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/images/logo.svg')) ?>">
-    <link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
-    <link rel="stylesheet" href="<?= e(url('assets/css/admin.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin.css')) ?>">
 </head>
 <body>
 <div class="login-shell">
@@ -107,6 +107,6 @@ $settings = get_settings();
         </div>
     </div>
 </div>
-<script src="<?= e(url('assets/js/app.js')) ?>" defer></script>
+<script src="<?= e(asset_url('assets/js/app.js')) ?>" defer></script>
 </body>
 </html>

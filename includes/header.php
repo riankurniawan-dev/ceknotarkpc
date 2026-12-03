@@ -21,7 +21,7 @@ $waHeaderUrl = build_whatsapp_url();
     <meta name="description" content="<?= e($pageDescription) ?>">
     <meta name="theme-color" content="#0A0A0A">
     <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/images/logo.svg')) ?>">
-    <link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/style.css')) ?>">
 </head>
 <body>
 <header class="site-header">

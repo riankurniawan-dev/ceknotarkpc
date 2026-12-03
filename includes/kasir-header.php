@@ -22,8 +22,8 @@ $flash = flash_get();
     <title><?= e($kasirPageTitle) ?> | RK PhoneCare Kasir</title>
     <meta name="robots" content="noindex,nofollow">
     <link rel="icon" type="image/svg+xml" href="<?= e(url('assets/images/logo.svg')) ?>">
-    <link rel="stylesheet" href="<?= e(url('assets/css/style.css')) ?>">
-    <link rel="stylesheet" href="<?= e(url('assets/css/admin.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin.css')) ?>">
 </head>
 <body class="admin-body">
 <div class="admin-layout">

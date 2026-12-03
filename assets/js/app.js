@@ -315,6 +315,19 @@
 
             if (trigger.tagName === 'A' && trigger.href) {
                 window.location.href = trigger.href;
+            } else if (parentForm) {
+                if (typeof parentForm.requestSubmit === 'function') {
+                    parentForm.requestSubmit(trigger);
+                } else {
+                    if (trigger.name) {
+                        var extraInput = document.createElement('input');
+                        extraInput.type = 'hidden';
+                        extraInput.name = trigger.name;
+                        extraInput.value = trigger.value || '1';
+                        parentForm.appendChild(extraInput);
+                    }
+                    HTMLFormElement.prototype.submit.call(parentForm);
+                }
             } else {
                 trigger.dataset.swalConfirmed = '1';
                 trigger.click();

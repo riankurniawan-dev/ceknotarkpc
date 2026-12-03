@@ -164,8 +164,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect('admin/order-detail.php?id=' . $id);
         } elseif ($action === 'delete_order') {
+            $pdo->beginTransaction();
+            $pdo->prepare('DELETE FROM service_notes WHERE service_order_id = :id')->execute(['id' => $id]);
+            $pdo->prepare('DELETE FROM service_timeline WHERE service_order_id = :id')->execute(['id' => $id]);
             $delOrder = $pdo->prepare('DELETE FROM service_orders WHERE id = :id');
             $delOrder->execute(['id' => $id]);
+            $pdo->commit();
             flash_set('success', "Nota service {$existingOrder['invoice_number']} berhasil dihapus.");
             redirect('admin/orders.php');
         }
