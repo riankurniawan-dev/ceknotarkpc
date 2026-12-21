@@ -10,6 +10,8 @@ USE `rk_phonecare`;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `inventory_movements`;
+DROP TABLE IF EXISTS `inventory_items`;
 DROP TABLE IF EXISTS `service_notes`;
 DROP TABLE IF EXISTS `service_timeline`;
 DROP TABLE IF EXISTS `service_orders`;
@@ -164,6 +166,45 @@ CREATE TABLE `settings` (
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_settings_key` (`setting_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 8. Inventory Items & Stock Movement History
+CREATE TABLE `inventory_items` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `category` ENUM('Aksesori', 'Komponen') NOT NULL,
+    `name` VARCHAR(120) NOT NULL,
+    `device_series` VARCHAR(160) NULL DEFAULT NULL,
+    `variant` VARCHAR(160) NULL DEFAULT NULL,
+    `unit` VARCHAR(30) NOT NULL DEFAULT 'pcs',
+    `price` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
+    `stock_quantity` INT UNSIGNED NOT NULL DEFAULT 0,
+    `minimum_stock` INT UNSIGNED NOT NULL DEFAULT 0,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_inventory_category_name` (`category`, `name`),
+    KEY `idx_inventory_stock` (`stock_quantity`, `minimum_stock`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `inventory_movements` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `inventory_item_id` INT UNSIGNED NOT NULL,
+    `user_id` INT UNSIGNED NULL DEFAULT NULL,
+    `movement_type` ENUM('Masuk', 'Keluar') NOT NULL,
+    `quantity` INT UNSIGNED NOT NULL,
+    `stock_before` INT UNSIGNED NOT NULL,
+    `stock_after` INT UNSIGNED NOT NULL,
+    `note` VARCHAR(255) NULL DEFAULT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_inventory_movement_item_date` (`inventory_item_id`, `created_at`),
+    KEY `idx_inventory_movement_user` (`user_id`),
+    CONSTRAINT `fk_inventory_movement_item`
+        FOREIGN KEY (`inventory_item_id`) REFERENCES `inventory_items` (`id`)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT `fk_inventory_movement_user`
+        FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+        ON UPDATE CASCADE ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================

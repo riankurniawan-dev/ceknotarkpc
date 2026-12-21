@@ -19,6 +19,7 @@ $navItems = [
     ['key' => 'orders',      'label' => 'Nota Service', 'href' => 'admin/orders.php',      'icon' => '▤'],
     ['key' => 'kasir',       'label' => 'Kasir',        'href' => 'kasir/index.php',       'icon' => '▣'],
     ['key' => 'customers',   'label' => 'Pelanggan',    'href' => 'admin/customers.php',   'icon' => '◈'],
+    ['key' => 'inventory',   'label' => 'Inventori Stok', 'href' => 'admin/inventory.php', 'icon' => '▦'],
     ['key' => 'technicians', 'label' => 'Teknisi',      'href' => 'admin/technicians.php', 'icon' => '⚙'],
     ['key' => 'reports',     'label' => 'Laporan',      'href' => 'admin/reports.php',     'icon' => '▥'],
     ['key' => 'settings',    'label' => 'Pengaturan',   'href' => 'admin/settings.php',    'icon' => '☰'],

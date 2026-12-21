@@ -249,7 +249,7 @@ Jika server Anda **sudah ter-deploy sebelumnya** dan sudah memiliki data pelangg
    - Jika kredensial database sudah dipasang via `SetEnv RK_DB_*` di VirtualHost Apache2, semua file boleh langsung ditimpa termasuk `config/database.php`.
 
 3. **Jalankan migrasi database aman (`database/migrate_update.sql`):**
-   Script ini hanya menambahkan kolom/role yang belum ada (`payment_method`, `paid_amount`, role `kasir`, dan akun default `kasir`) tanpa menghapus nota yang sudah ada:
+   Script ini menambahkan kolom/role yang diperlukan (`payment_method`, `paid_amount`, role `kasir`, dan akun default `kasir`), tabel inventori, serta kolom seri HP dan harga jual bila belum ada, tanpa menghapus nota atau data lama:
 
    ```bash
    sudo mysql < /var/www/ceknota/database/migrate_update.sql
@@ -263,4 +263,6 @@ Jika server Anda **sudah ter-deploy sebelumnya** dan sudah memiliki data pelangg
    ```
 
 5. **Hard-refresh browser (`Ctrl + Shift + R`)** saat membuka Admin/Kasir agar browser memuat versi terbaru `assets/css/admin.css`, `assets/css/style.css`, `assets/js/app.js`, dan `assets/js/device-catalog.js` (tidak pakai cache lama).
+
+6. Setelah migrasi, buka menu **Admin → Inventori Stok** untuk menambahkan barang, harga jual, dan seri HP yang cocok. Cari dengan kata kunci seperti **Oppo A3s**, **TG**, atau **USB-C**. Jenis **Aksesori** cocok untuk tempered glass atau kabel; jenis **Komponen** untuk konektor micro, tombol 2 pin, dan sparepart teknis lainnya. Perubahan jumlah stok dicatat sebagai transaksi Masuk/Keluar dan stok tidak dapat dikurangi melebihi jumlah tersedia. Halaman ini untuk pencarian katalog; penjualan tidak otomatis mengurangi stok.
 
